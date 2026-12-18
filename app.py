@@ -7,8 +7,8 @@ import sqlite3
 st.title("Statystyki piłkarskie")
 st.set_page_config(layout="wide")
 
-Polska, ILiga, Konferencja, Czeska, Norweska, Dunska, Szwedzka = st.tabs(
-    ["🇵🇱 Ekstraklasa 2026/2027", "🇵🇱 Betclic 1 Liga 2026/2027", "Liga Konferencji 2026/2027", "🇨🇿 Chance Liga 2026/2027", "🇳🇴 Elitenserien 2026", "🇩🇰 Superliga 2026/2027", "🇸🇪 Allsvenskan 2026"])
+Polska, ILiga, Konferencja, Czeska, Norweska, Dunska, Szwedzka, Grecka = st.tabs(
+    ["🇵🇱 Ekstraklasa 2026/2027", "🇵🇱 Betclic 1 Liga 2026/2027", "Liga Konferencji 2026/2027", "🇨🇿 Chance Liga 2026/2027", "🇳🇴 Elitenserien 2026", "🇩🇰 Superliga 2026/2027", "🇸🇪 Allsvenskan 2026", "🇬🇷 Super League 2026/2027"])
 
 Dane = sqlite3.connect("Dane.db")
 Danemecze = """SELECT m.id_mecz,
@@ -343,3 +343,6 @@ with Dunska:
 
 with Szwedzka:
     wyswietl_zakladke_ligi("Allsvenskan", "szwedzka")
+
+with Grecka:
+    wyswietl_zakladke_ligi("Super League", "grecka")
