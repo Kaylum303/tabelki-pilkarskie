@@ -7,8 +7,8 @@ import sqlite3
 st.title("Statystyki piłkarskie")
 st.set_page_config(layout="wide")
 
-Polska, ILiga, Konferencja, Czeska, Norweska, Dunska, Szwedzka, Grecka = st.tabs(
-    ["🇵🇱 Ekstraklasa 2026/2027", "🇵🇱 Betclic 1 Liga 2026/2027", "Liga Konferencji 2026/2027", "🇨🇿 Chance Liga 2026/2027", "🇳🇴 Elitenserien 2026", "🇩🇰 Superliga 2026/2027", "🇸🇪 Allsvenskan 2026", "🇬🇷 Super League 2026/2027"])
+Angielska, Hiszpanska, Wloska, Polska, ILiga, Konferencja, Czeska, Dunska, Grecka, Norweska, Szwedzka = st.tabs(
+    ["Premier League", "LaLiga", "Serie A", "🇵🇱 Ekstraklasa", "🇵🇱 Betclic 1 Liga", "Liga Konferencji", "🇨🇿 Chance Liga", "🇩🇰 Superliga", "🇬🇷 Super League", "🇳🇴 Elitenserien", "🇸🇪 Allsvenskan"])
 
 Dane = sqlite3.connect("Dane.db")
 Danemecze = """SELECT m.id_mecz,
@@ -47,18 +47,26 @@ def pokaz_faule_sedziego(df_ligi):
     ).reset_index().round(1)
 
     df_sedziowie.sort_values(by='Średnia_fauli', ascending=False, inplace=True)
-    sedziowie = df_ligi["Sedzia"].unique()
+    sedziowie = sorted(df_ligi["Sedzia"].dropna().unique())
+    klucz_ligi = df_ligi["Rozgrywki"].iloc[0]
     wysokosc = (len(df_sedziowie) * 35) + 40
+
     a1, a2 = st.columns(2)
     with a1:
         st.subheader("Sędziowie ligi")
         st.dataframe(df_sedziowie, hide_index=True, width=530, height=wysokosc)
-        st.write("Średnia ligowa:", df_sedziowie["Średnia_fauli"].mean().round(2))
+        srednia_mecz = df_ligi["Faule Meczowe"].mean()
+        st.write("Średnia ligowa na mecz:", round(srednia_mecz, 2))
 
     with a2:
-        wybrany_sedzia = st.selectbox("Wybierz sedziego ", sedziowie)
-        st.dataframe(df_ligi[(df_ligi['Sedzia'] == wybrany_sedzia)], hide_index=True,
-                     column_order=['Gospodarz', 'Gosc', 'Faule Gospo', 'Faule Gosc'], width=500)
+        wybrany_sedzia = st.selectbox("Wybierz sędziego",sedziowie,key=f"sedzia_faule_{klucz_ligi}", width=300)
+
+        df_sedzia = df_ligi[df_ligi['Sedzia'] == wybrany_sedzia].copy()
+        df_sedzia["Mecz"] = df_sedzia["Gospodarz"] + " - " + df_sedzia["Gosc"]
+
+        st.dataframe(df_sedzia,hide_index=True,column_order=['Gospodarz', 'Gosc', 'Faule Gospo', 'Faule Gosc', 'Faule Meczowe'],width =600)
+        linia_sedzia = st.number_input("Linia", min_value=0.0, step=0.5, value=0.0,key=f"linia_sedzia_faule_{klucz_ligi}",width =300)
+        rysuj_wykres(df_dane=df_sedzia,os_x="Mecz",os_y="Faule Meczowe", tytul=f"Faule w meczach: {wybrany_sedzia}",linia_kto=linia_sedzia, pokaz_os_x=False)
 
 
 def pokaz_srednie_fauli(df_ligi):
@@ -168,8 +176,7 @@ def pokaz_srednie_roznych(df_ligi):
         st.dataframe(df_ligi_rożne_gosc, hide_index=True, width=500, height=wysokosc)
 
 
-def rysuj_wykres(df_dane, os_x, os_y, tytul, linia_kto=None):
-    df_dane = df_dane.copy()
+def rysuj_wykres(df_dane, os_x, os_y, tytul, linia_kto=None, pokaz_os_x=True):
 
     if linia_kto is not None and linia_kto > 0:
         pokryte_mask = df_dane[os_y] > linia_kto
@@ -183,12 +190,17 @@ def rysuj_wykres(df_dane, os_x, os_y, tytul, linia_kto=None):
         tytul_wykresu = tytul
         kolory_slupkow = '#83C9FF'
 
+    kolumny_hover = ['Sedzia']
+    for k in ['kolejka', 'Średnie fauli', 'Średnie żółtych']:
+        if k in df_dane.columns:
+            kolumny_hover.append(k)
+
     fig = px.bar(
         df_dane,
         x=os_x,
         y=os_y,
         title=tytul_wykresu,
-        hover_data=['Sedzia', 'kolejka'] if 'kolejka' in df_dane.columns else ['Sedzia'],
+        hover_data=kolumny_hover,
         text_auto=True
     )
 
@@ -208,12 +220,10 @@ def rysuj_wykres(df_dane, os_x, os_y, tytul, linia_kto=None):
             annotation_position="bottom right"
         )
 
-    fig.update_layout(
-        xaxis_title=os_x,
-        yaxis_title=os_y,
-        showlegend=False,
-        barmode='overlay'
-    )
+    fig.update_layout(xaxis_title=os_x,yaxis_title=os_y,showlegend=False,barmode='overlay')
+
+    if not pokaz_os_x:
+        fig.update_xaxes(showticklabels=False, title_text=None)
 
     st.plotly_chart(fig, width="stretch")
 
@@ -230,6 +240,11 @@ def wyswietl_zakladke_ligi(nazwa_rozgrywek, klucz, dostepne_staty=None):
         dostepne_staty = ["Faule", "Rzuty rożne", "Strzały", "Żółte"]
 
     df_ligi = dane[dane["Rozgrywki"] == nazwa_rozgrywek].copy()
+    faule_mecz = df_ligi["Faule Gospo"] + df_ligi["Faule Gosc"]
+    zolte_mecz = df_ligi["Zolte Gospo"] + df_ligi["Zolte Gosc"]
+
+    df_ligi["Średnie fauli"] = faule_mecz.groupby(df_ligi["Sedzia"]).transform("mean").round(1)
+    df_ligi["Średnie żółtych"] = zolte_mecz.groupby(df_ligi["Sedzia"]).transform("mean").round(1)
     st.title("Wybierz statystykę do wyświetlenia")
 
     col_stat, col_linia = st.columns([1, 1])
@@ -284,32 +299,14 @@ def wyswietl_zakladke_ligi(nazwa_rozgrywek, klucz, dostepne_staty=None):
         st.subheader(f"{nazwa} meczowe")
     with pole_linia_mecz:
         with st.container(horizontal=True, horizontal_alignment="right"):
-            linia_meczowa = st.number_input(
-                "Linia meczowa",
-                min_value=0.5,
-                step=1.0,
-                value=22.5,
-                key=f"linia_mecz_{klucz}",
-                width=300
+            linia_meczowa = st.number_input("Linia meczowa",min_value=0.5,step=1.0,value=22.5,key=f"linia_mecz_{klucz}",width=300
             )
 
     m1, m2 = st.columns(2)
     with m1:
-        rysuj_wykres(
-            df_dane=df_gospo,
-            os_x='Gosc',
-            os_y=kol_mecz,
-            tytul=f'{nazwa} meczowe jako gospodarz',
-            linia_kto=linia_meczowa
-        )
+        rysuj_wykres(df_dane=df_gospo,os_x='Gosc',os_y=kol_mecz,tytul=f'{nazwa} meczowe jako gospodarz',linia_kto=linia_meczowa)
     with m2:
-        rysuj_wykres(
-            df_dane=df_gosc,
-            os_x='Gospodarz',
-            os_y=kol_mecz,
-            tytul=f'{nazwa} meczowe jako gość',
-            linia_kto=linia_meczowa
-        )
+        rysuj_wykres(df_dane=df_gosc,os_x='Gospodarz',os_y=kol_mecz,tytul=f'{nazwa} meczowe jako gość',linia_kto=linia_meczowa )
 
     if stat == "Faule":
         pokaz_srednie_fauli(df_ligi)
@@ -346,3 +343,12 @@ with Szwedzka:
 
 with Grecka:
     wyswietl_zakladke_ligi("Super League", "grecka")
+
+with Angielska:
+    wyswietl_zakladke_ligi("Premier League", "angielska")
+
+with Hiszpanska:
+    wyswietl_zakladke_ligi("LaLiga", "hiszpanska")
+
+with Wloska:
+    wyswietl_zakladke_ligi("Serie A", "wloska")
