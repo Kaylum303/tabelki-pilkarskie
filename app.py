@@ -7,8 +7,8 @@ import sqlite3
 st.title("Statystyki piłkarskie")
 st.set_page_config(layout="wide")
 
-Angielska, Hiszpanska, Wloska, Polska, ILiga, Konferencja, Czeska, Dunska, Grecka, Norweska, Szwedzka = st.tabs(
-    ["Premier League", "LaLiga", "Serie A", "🇵🇱 Ekstraklasa", "🇵🇱 Betclic 1 Liga", "Liga Konferencji", "🇨🇿 Chance Liga", "🇩🇰 Superliga", "🇬🇷 Super League", "🇳🇴 Elitenserien", "🇸🇪 Allsvenskan"])
+Angielska, Hiszpanska, Wloska, Niemiecka, Francuska, Holenderska, Portugalska, Polska, ILiga, Konferencja, Czeska, Dunska, Grecka, Norweska, Szwedzka = st.tabs(
+    ["Premier League", "LaLiga", "Serie A", "Bundesliga", "ligue 1", "Eredivisie", "Liga Portugal", "🇵🇱 Ekstraklasa", "🇵🇱 Betclic 1 Liga", "Liga Konferencji", "🇨🇿 Chance Liga", "🇩🇰 Superliga", "🇬🇷 Super League", "🇳🇴 Elitenserien", "🇸🇪 Allsvenskan"])
 
 Dane = sqlite3.connect("Dane.db")
 Danemecze = """SELECT m.id_mecz,
@@ -352,3 +352,15 @@ with Hiszpanska:
 
 with Wloska:
     wyswietl_zakladke_ligi("Serie A", "wloska")
+
+with Niemiecka:
+    wyswietl_zakladke_ligi("Bundesliga", "niemiecka")
+
+with Francuska:
+    wyswietl_zakladke_ligi("Ligue 1", "francuska")
+
+with Holenderska:
+    wyswietl_zakladke_ligi("Eredivisie", "holenderska")
+
+with Portugalska:
+    wyswietl_zakladke_ligi("Liga Portugal", "portugalska")
